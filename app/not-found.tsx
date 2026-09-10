@@ -1,0 +1,1 @@
+export default function NotFound(){return <main id="main" className="page-intro not-found"><p className="kicker">A path yet to be found</p><h1>This page<br/><em>isn’t here.</em></h1><p>The note may have moved or returned to the editorial desk.</p><a className="primary-button" href="/#explore">Explore the field notes ↗</a></main>;}

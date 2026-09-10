@@ -1,0 +1,4 @@
+import { ArrowUpRight, Orbit, MoveUpRight, Sprout, Compass, Waypoints, CircleHelp } from 'lucide-react';
+import type { Note } from '@/lib/content';
+const icons = { Signal: MoveUpRight, Knowledge: Orbit, Case: Sprout, Tool: Compass, Essay: Waypoints, 'Q&A': CircleHelp };
+export default function NoteCard({note}: {note: Note}) { const Icon=icons[note.type]; return <article className={`note-card ${note.accent}`}><div className="note-meta"><span>{note.type}</span><span>{note.theme}</span></div><div className="card-symbol" aria-hidden="true"><Icon size={58} strokeWidth={1}/></div><h3><a href={`/notes/${note.slug}`}>{note.title}</a></h3><p>{note.summary}</p><a className="card-link" href={`/notes/${note.slug}`} aria-label={`Read: ${note.title}`}>Explore the note <ArrowUpRight size={19}/></a></article>; }

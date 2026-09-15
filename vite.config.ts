@@ -34,7 +34,28 @@ const localBindingConfig = {
     : [],
 };
 
-export default defineConfig(async () => {
+// Real production bindings for the standalone Cloudflare Workers deployment
+// (agendaflourishing.com), kept in sync with the root wrangler.jsonc.
+const prodBindingConfig = {
+  ...localBindingConfig,
+  name: 'agenda-flourishing',
+  account_id: '80815366442427d8117dae6a7cbddd6c',
+  workers_dev: false,
+  observability: { enabled: true },
+  d1_databases: [
+    {
+      binding: d1 ?? 'DB',
+      database_name: 'agenda-flourishing-db',
+      database_id: 'ec62629c-bc47-48a8-8a1d-8ddb7d3381ba',
+    },
+  ],
+  routes: [
+    { pattern: 'agendaflourishing.com', custom_domain: true },
+    { pattern: 'www.agendaflourishing.com', custom_domain: true },
+  ],
+};
+
+export default defineConfig(async ({ command }) => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
   process.env.WRANGLER_WRITE_LOGS ??= 'false';
@@ -43,6 +64,11 @@ export default defineConfig(async () => {
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import('@cloudflare/vite-plugin');
+
+  // Local dev/preview keeps using the placeholder D1 binding (real bindings
+  // aren't needed for local Miniflare emulation). Production builds use the
+  // real bindings so `wrangler deploy` ships the actual production config.
+  const cloudflareConfig = command === 'build' ? prodBindingConfig : localBindingConfig;
 
   return {
     css: { postcss: { plugins: [tailwindcss()] } },
@@ -54,7 +80,7 @@ export default defineConfig(async () => {
       sites(),
       cloudflare({
         viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
-        config: localBindingConfig,
+        config: cloudflareConfig,
       }),
     ],
   };

@@ -4,7 +4,7 @@ A private, standalone website rebuilt from Daniela’s strategy brief and retain
 
 ## Editing the platform
 
-Open `/studio` while signed in as the Site owner. The Studio link appears in the main navigation for that account.
+Open `/studio` and sign in through Cloudflare Access as the owner. The Studio link then appears in the main navigation while that session lasts.
 
 - **Field notes:** Create or edit Knowledge, Signal, Case, Tool, Essay and Q&A pieces. Save as Draft or Ready for review; choose Published deliberately when ready. Research notes, signals and cases require a source before publishing.
 - **Calendar:** Organise pieces by planned date. Dates do not schedule automatic publication. The series choices include AI for Human Flourishing and Deeply Human Summit, without inventing event dates or programmes.
@@ -15,11 +15,23 @@ Seed notes in `lib/content.ts` are the initial library. Saved edits override the
 
 ## Local development
 
-Use Node 22.13+ and the retained pnpm lockfile. Run `pnpm install --frozen-lockfile`. Local settings belong in ignored `.dev.vars`; use `EDITOR_EMAIL="seedy@sites.test"` with the Sites local sign-in helper. The hosted `EDITOR_EMAIL` is configured privately in Sites.
+Use Node 22.13+ and the retained pnpm lockfile. Run `pnpm install --frozen-lockfile`. Local settings belong in ignored `.dev.vars`; use `EDITOR_EMAIL="seedy@sites.test"` with the Sites local sign-in helper, which works only in `pnpm dev`.
 
 Apply the checked-in Drizzle migration to the local database with `pnpm exec wrangler d1 execute DB --local --config wrangler.local.jsonc --file=drizzle/0000_normal_karen_page.sql`, then run `pnpm dev`. Local sign-in is `/signin-with-chatgpt?return_to=/studio` and uses the development-only identity provided by Sites.
 
 `pnpm exec tsc --noEmit` checks types. `pnpm build` creates the Cloudflare Worker output in `dist/server`. The Sites packaging helper includes `.openai/hosting.json` and the generated schema migration. Development data in `.wrangler` is excluded from source and publishing. Future schema changes should append new Drizzle migrations.
+
+## Studio sign-in in production
+
+Cloudflare Access handles the sign-in. The server then checks Access's signed token and compares its email with `EDITOR_EMAIL`. If any setting below is missing, the studio stays closed to everyone.
+
+1. In Cloudflare Zero Trust, create one self-hosted Access application covering `/studio` and `/api/studio` on both `agendaflourishing.com` and `www.agendaflourishing.com`. Leave the cookie path setting off, so the Studio link can appear on other pages.
+2. Add an Allow policy for the owner's email only.
+3. Store the three settings as Worker secrets, so a deploy does not remove them. Run `pnpm exec wrangler secret put <NAME> --name agenda-flourishing` for each:
+   - `EDITOR_EMAIL`: the owner's email, the same one as in the policy.
+   - `ACCESS_TEAM_DOMAIN`: `https://<team>.cloudflareaccess.com`.
+   - `ACCESS_AUD`: the Application Audience (AUD) tag from the Access application.
+4. Run `pnpm build`, then `pnpm exec wrangler deploy --config dist/server/wrangler.json`.
 
 ## Content and provenance
 
@@ -35,4 +47,4 @@ Sources used:
 
 The portrait is the photograph supplied directly by Daniela as `Daniela.jpg`, used with its original proportions.
 
-The site is intentionally private and marked noindex. Any future public launch requires a separate access decision. Studio access is checked on the server against the authenticated owner email, and no private submissions are exposed by the public notes API.
+The site is intentionally private and marked noindex. Any future public launch requires a separate access decision. Studio access is checked on the server against the owner email in the verified Cloudflare Access token, and no private submissions are exposed by the public notes API.
